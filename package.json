@@ -1,0 +1,20 @@
+{
+  "name": "devlink-backend",
+  "version": "1.0.0",
+  "description": "an application for developers to connect eachother",
+  "main": "src/app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js"
+  },
+  "keywords": [
+    "nodejs",
+    "backend"
+  ],
+  "author": "satya",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
