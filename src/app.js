@@ -5,16 +5,11 @@ import connectDB from './config/database.js';
 
 app.use(express.json());
 
+//signup route
 app.post('/signup', async (req, res) => {
     // Handle user signup logic here
-    const userData = {
-    firstName: "virat",
-    lastName: "kohli",
-    email: "virat@gmail.com",
-    password: "hashedPassword123",
-    age: 25,
-    gender: "Male"
-    };
+    console.log('Signup request received:', req.body);
+    const userData = req.body;
     const newUser = new User(userData);
     try{
         await newUser.save();
