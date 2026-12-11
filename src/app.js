@@ -69,22 +69,42 @@ app.use(express.json());
         })
     }})
 
-//     //route for deleting user by Id
-//    app.delete('/deleteUserById', async (req, res) => {
-//     const {_id} = req.body;
-//     try{
-//         const user = await User.deleteOne(_id);
-//         if(!user){
-//             return res.status(404).json('user not found..!');
-//         } else{
-//             return  res.status(200).json("user deleted successfully..!");
-//         }
-//     } catch(error){
-//         return res.status(500).json({
-//             message: 'Error occurred while fetching the user',
-//             error: error.message
-//         })
-//    }})
+    //route for deleting user by Id in db
+   app.delete('/deleteUserById', async (req, res) => {
+    const {_id} = req.body;
+    try{
+        const user = await User.findByIdAndDelete(_id);
+        if(!user){
+            return res.status(404).json('user not found..!');
+        } else{
+            return  res.status(200).json("user deleted successfully..!");
+        }
+    } catch(error){
+        return res.status(500).json({
+            message: 'Error occurred while deleting the user',
+            error: error.message
+        })
+   }})
+
+   //route for updating user in db
+
+   app.patch('/updateUserById', async (req, res) => {
+    const {userId} = req.body;
+    const userData = req.body
+    try{
+        const user = await User.findByIdAndUpdate(userId, userData);
+        if(!user){
+            return res.status(404).json("user not found");
+        } else{
+            return res.status(200).json("user has been updated successfully");
+        }
+    } catch(error){
+        return res.status(500).json({
+            message: 'Error occurred while updating the user',
+            error: error.message
+        })
+    }
+   })
 
     connectDB().then(() => {
         console.log('Connected to the database');
