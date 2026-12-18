@@ -1,18 +1,28 @@
 import express from "express";
-import validator from "validator";
-const app = express();
+import validateSignupData from "./utils/validateSignupData.js";
+import bcrypt from "bcrypt";
+import cookieParser from "cookie-parser";
 import User from "./models/user.js";
 import connectDB from "./config/database.js";
+import jsonwebtoken from "jsonwebtoken";
+import userAuth from "./middleware/userAuth.js";
+
+const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
+
 
 //signup route
 app.post("/signup", async (req, res) => {
   // Handle user signup logic here
   console.log("Signup request received:", req.body);
-  const userData = req.body;
-  const newUser = new User(userData);
   try {
+    const userData = req.body;
+    validateSignupData(userData);
+
+    const hashedPassword = await bcrypt.hash(userData.password, 10);
+    const newUser = new User({ ...userData, password: hashedPassword });
     await newUser.save();
     res.send("User signup successful");
   } catch (error) {
@@ -20,117 +30,52 @@ app.post("/signup", async (req, res) => {
   }
 });
 
-// Route for getting all users
-app.get("/users", async (req, res) => {
-  try {
-    const users = await User.find({});
-    res.status(200).json(users);
-  } catch (error) {
-    res.status(500).json({
-      message: "Error occurred while fetching users",
-      error: error.message,
-    });
+//login route
+
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email });
+   if(!user){
+    return res.status(404).json({ message: "User not found" });
   }
-});
+  
+  const hashedpassword = user.password;
 
-//Route for getting user by email
-
-app.get("/getUserByEmail", async (req, res) => {
-  const { email } = req.body;
-  try {
-    const userEmail = await User.find({ email });
-    if (userEmail.length === 0) {
-      return res.status(404).json("user not found");
+  try{
+    const isPasswordValid = await bcrypt.compare(password, hashedpassword);
+    if (!isPasswordValid) {
+      return res.status(401).json({ message: "Invalid credentials" });
     } else {
-      return res.status(200).json(userEmail);
+    const jwt = jsonwebtoken.sign({ userId: user._id }, "satya@9556");
+    res.cookie('token', jwt);
+    res.status(200).json({ message: "Login successful" });
     }
   } catch (error) {
-    return res.status(500).json({
-      message: "Error occurred while fetching the user",
-      error: error.message,
-    });
+    res.status(500).json({ message: "Error occurred while logging in", error: error.message });
   }
 });
 
-//route for getting user by Id
-app.get("/getUserById", async (req, res) => {
-  const { _id } = req.body;
-  try {
-    const user = await User.findById(_id);
-    if (!user) {
-      return res.status(404).json("user not found");
+// profile route
+
+app.get('/profile', userAuth,  async (req, res) => {
+    const user = req.user;
+    if(!user ) {
+      res.status(401).send('user not found');
     } else {
-      return res.status(200).json(user);
+      res.status(200).send(user);
     }
-  } catch (error) {
-    return res.status(500).json({
-      message: "Error occurred while fetching the user",
-      error: error.message,
-    });
+})
+
+// sendConnectionRequest route
+
+app.get('/sendConnectionRequest', userAuth, async (req, res) => {
+  const user = req.user;
+  if(!user) {
+    return res.status(401).json({ message: "targetUserId is required" });
+  } else{
+    res.status(200).json({message: "Connection request sent successfully " + user.firstName});
   }
-});
-
-//route for deleting user by Id in db
-app.delete("/deleteUserById", async (req, res) => {
-  const { _id } = req.body;
-  try {
-    const user = await User.findByIdAndDelete(_id);
-    if (!user) {
-      return res.status(404).json("user not found..!");
-    } else {
-      return res.status(200).json("user deleted successfully..!");
-    }
-  } catch (error) {
-    return res.status(500).json({
-      message: "Error occurred while deleting the user",
-      error: error.message,
-    });
-  }
-});
-
-//route for updating user in db
-
-app.patch("/updateUserById/:userId", async (req, res) => {
-  const { userId } = req.params;
-  const userData = req.body;
-  try {
-    const ALLOWED_UPDATES = [
-      "firstName",
-      "lastName",
-      "password",
-      "age",
-      "photoUrl",
-      "about",
-      "skills",
-    ];
-    const isUpdateAllowed = Object.keys(userData).every((k) =>
-      ALLOWED_UPDATES.includes(k),
-    );
-
-    if (!isUpdateAllowed) {
-      return res.status(400).json({
-        message: "Update is not allowed",
-      });
-    }
-    const user = await User.findByIdAndUpdate(userId, userData, {
-      runValidators: true,
-      returnDocument: "after",
-    });
-    if (!user) {
-      return res.status(404).json("user not found");
-    } else {
-      return res.status(200).json({
-        message: "user has been updated successfully",
-        data: user,
-      });
-    }
-  } catch (error) {
-    return res.status(500).json({
-      message: "Error occurred while updating the user",
-      error: error.message,
-    });
-  }
-});
+})
 
 connectDB()
   .then(() => {
