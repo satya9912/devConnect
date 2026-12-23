@@ -40,14 +40,14 @@ app.post("/login", async (req, res) => {
   }
   
   const hashedpassword = user.password;
-
+  
   try{
     const isPasswordValid = await bcrypt.compare(password, hashedpassword);
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Invalid credentials" });
     } else {
-    const jwt = jsonwebtoken.sign({ userId: user._id }, "satya@9556");
-    res.cookie('token', jwt);
+    const jwt = jsonwebtoken.sign({ userId: user._id }, "satya@9556", { expiresIn: '7d' });
+    res.cookie('token', jwt, { expire: new Date(Date.now() + 3600000), httpOnly: true });
     res.status(200).json({ message: "Login successful" });
     }
   } catch (error) {
