@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 const { Schema } = mongoose;
 import validator from "validator";
+import jsonwebtoken from "jsonwebtoken";
+import bcrypt from "bcrypt"
 
 const userSchema = new Schema({
   firstName: {
@@ -47,6 +49,18 @@ const userSchema = new Schema({
     type: [String],
   },
 });
+
+userSchema.methods.getJWT = function(){
+    const user = this;
+    const JWT = jsonwebtoken.sign({ userId: user._id }, "satya@9556", { expiresIn: '7d' });
+    return JWT;
+    },
+
+userSchema.methods.checkIsPasswordValid = async function (passwordFromUser) {
+      const user = this;
+      const isPasswordValid = await bcrypt.compare(passwordFromUser, user.password);
+      return isPasswordValid;
+    }
 
 const User = mongoose.model("User", userSchema);
 export default User;

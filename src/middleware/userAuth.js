@@ -1,5 +1,4 @@
 import jsonwebtoken from "jsonwebtoken";
-import bcrypt from "bcrypt";
 import User from "../models/user.js";
 const userAuth = async (req, res, next) => {
     // const isPasswordValid = await bcrypt.compare(password, hashedpassword);
