@@ -32,7 +32,7 @@ authRoute.post("/login", async (req, res) => {
   }
 
   try{
-    const isPasswordValid = user.checkIsPasswordValid(password);
+    const isPasswordValid = await user.checkIsPasswordValid(password);
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Invalid credentials" });
     } else {
@@ -48,6 +48,29 @@ authRoute.post("/login", async (req, res) => {
 authRoute.post("/logout", (req, res) => {
     res.cookie('token', null, { expire: new Date(Date.now()), httpOnly: true });
     res.status(200).json({ message: "Logout successful" });
+});
+
+authRoute.post("/forgot-password", async (req, res) => {
+  const { email, newPassword } = req.body;
+  try {
+    const user = await User.findOne({ email});
+    if(!user){
+      return res.status(404).json({ message: "User not found" });
+    } else{
+      const oldPassword = user.password;
+      const isSamePassword = await bcrypt.compare(newPassword, oldPassword);
+      if(isSamePassword){
+        return res.status(400).json({ message: "New password cannot be same as old password" });
+      } else{
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        user.password = hashedPassword;
+        await user.save();
+        res.status(200).json({ message: "Password updated successfully" });
+      }
+    }
+  } catch (error) {
+    res.status(500).json({ message: "Error occurred while updating password", error: error.message });
+  }
 });
 
 export default authRoute;
