@@ -22,6 +22,10 @@ authRoute.post("/signup", async (req, res) => {
   }
 });
 
+authRoute.post('/forgot-password' , async (req, res) => {
+    res.status
+})
+
 //login route
 
 authRoute.post("/login", async (req, res) => {
@@ -45,10 +49,14 @@ authRoute.post("/login", async (req, res) => {
   }
 });
 
+//logout route
+
 authRoute.post("/logout", (req, res) => {
     res.cookie('token', null, { expire: new Date(Date.now()), httpOnly: true });
     res.status(200).json({ message: "Logout successful" });
 });
+
+//forgot-password route
 
 authRoute.post("/forgot-password", async (req, res) => {
   const { email, newPassword } = req.body;
