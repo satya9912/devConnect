@@ -17,4 +17,27 @@ userRouter.get('/user/requests/received', userAuth, async (req, res) => {
     }
 });
 
+userRouter.get("/user/connections", userAuth, async (req, res) => {
+    const loggedinUser = req.user;
+    try{
+        const connections = await connectionRequestModel.find({
+            $or:[
+                {receiverId : loggedinUser._id, status: 'accepted'},
+                {senderId: loggedinUser._id, status: 'accepted'}
+            ]
+    }).populate("senderId", "firstName lastName")
+      .populate("receiverId", "firstName lastName");
+
+    const data = connections.map( (row) => {
+        if(row.senderId.equals(loggedinUser._id)){
+            return receiverId;
+        }
+        return row.senderId;
+    });
+    return res.status(200).json({message: "connection requests: " , data})
+    } catch(error){
+        return res.status(400).send({message: "error fetchng connection requests ", error: error.message})
+    }
+})
+
 export default userRouter;
