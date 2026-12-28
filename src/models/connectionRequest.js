@@ -1,16 +1,15 @@
-import schema from "mongoose";
+import mongoose from 'mongoose';
 
-const connectionRequestSchema = new schema({
+const connectionRequestSchema = new mongoose.Schema({
     senderId: {
-        type: schema.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true
     },
     receiverId: {
-        type: schema.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true  
     },
     status: {
-        required: true,
         type: String,
         enum: ["interested", "ignored", "accepted", "rejected"],
         required: true,
@@ -18,6 +17,15 @@ const connectionRequestSchema = new schema({
     },
 }, { timestamps: true });
 
-const connectionRequestModel = schema.model("connectionRequest", connectionRequestSchema);
+connectionRequestSchema.index({senderId:1 , receiverId:1});
+
+connectionRequestSchema.pre("save", function() {
+    const connectionRequest = this;
+    if(connectionRequest.senderId.equals(connectionRequest.receiverId)){
+        throw new Error("senderId and receiver's ids are same");
+    }
+});
+
+const connectionRequestModel = mongoose.model("connectionRequest", connectionRequestSchema);
 
 export default connectionRequestModel;

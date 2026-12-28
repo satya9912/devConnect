@@ -7,33 +7,36 @@ const requestRoute = express.Router();
 
 requestRoute.post("/request/send/:status/:userId", userAuth, async (req, res) => {
   const { status, userId } = req.params;
-  if (!["interested", "ignored"].includes(status)) {
+  const senderId = req.user._id;
+  const receiverId = userId;
+  const reqStatus = status
+
+  if (!["interested", "ignored"].includes(reqStatus)) {
     return res.status(400).json({ message: "Invalid request status" });
   }
-  if (req.user._id.equals(userId)) {
-    return res.status(400).json({ message: "You cannot send a request to yourself" });
-  }
-
+  
   try {
-    const targetUser = await User.findById(userId);
+    const targetUser = await User.findById(receiverId);
     if (!targetUser) {
       return res.status(404).json({ message: "Target user not found" });
     }
-      const existingRequest = await ConnectionRequest.findOne({
-      senderId: req.user._id,
-      receiverId: targetUser._id,
-      status: { $in: ["interested", "accepted"] },
+    const existingRequest = await ConnectionRequest.findOne({
+      $or : [
+        {senderId, receiverId},
+        {senderId: receiverId, receiverId: receiverId}
+      ]
     });
 
     if (existingRequest) {
       return res.status(409).json({ message: "A connection request already exists" });
     }
 
-    await ConnectionRequest.create({ senderId: req.user._id, receiverId: targetUser._id, status });
+    await ConnectionRequest.create({ senderId, receiverId, status });
     return res.status(200).json({ message: "Connection request sent successfully" });
   } catch (error) {
     return res.status(400).json({ message: "Error sending connection request", error: error.message });
   }
+
 });
 
 export default requestRoute;
