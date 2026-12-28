@@ -39,4 +39,31 @@ requestRoute.post("/request/send/:status/:userId", userAuth, async (req, res) =>
 
 });
 
+requestRoute.post('/request/review/:status/:reqId', userAuth, async (req, res) => {
+  const {status, reqId} = req.params;
+  const loggedinUser = req.user;
+  try{
+    const allowedStatus = ["accepted","rejected"];
+    if(!allowedStatus.includes(status)){
+    return res.status(400).json({message: "status is not valid"});
+    }
+    const connectionRequest = await ConnectionRequest.findOne({
+      _id : reqId,
+      receiverId: loggedinUser._id,
+      status: "interested"
+    })
+
+    console.log(connectionRequest);
+
+    if(!connectionRequest){
+      return res.status(400).json({message: "connection request is not valid"});
+    }
+    connectionRequest.status = status;
+    const data = await connectionRequest.save();
+    return res.status(200).json({message: "connection request accepted successfully", data});
+  } catch (error){
+    return res.status(500).send({message: "error accepting connection request", error: error.message});
+  }
+})
+
 export default requestRoute;

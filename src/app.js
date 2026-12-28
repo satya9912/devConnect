@@ -5,6 +5,7 @@ import connectDB from "./config/database.js";
 import authRoute from "./routes/auth.js";
 import profileRoute from "./routes/profile.js";
 import requestRoute from "./routes/request.js";
+import userRouter from "./routes/user.js";
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(cookieParser());
 app.use("/", authRoute);
 app.use("/", profileRoute);
 app.use("/", requestRoute);
+app.use("/", userRouter);
 
 connectDB()
   .then(() => {

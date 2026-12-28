@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
+import User from './user.js';
 
 const connectionRequestSchema = new mongoose.Schema({
     senderId: {
         type: mongoose.Schema.Types.ObjectId,
-        required: true
+        required: true,
+        ref: User
     },
     receiverId: {
         type: mongoose.Schema.Types.ObjectId,
